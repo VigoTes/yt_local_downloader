@@ -25,7 +25,21 @@ def descargar_video(url: str, carpeta_destino: str = ".") -> None:
         "outtmpl": os.path.join(carpeta_destino, "%(title)s.%(ext)s"),
         "noplaylist": True,          # Solo descarga el video, no la lista completa
         "progress_hooks": [_hook_progreso],
+        # --- Mitigaciones para el error "HTTP 403: Forbidden" ---
+        "retries": 10,               # Reintenta la petición varias veces
+        "fragment_retries": 10,      # Reintenta cada fragmento
+        # Prueba varios "player clients" de YouTube; algunos evitan el bloqueo 403
+        "extractor_args": {
+            "youtube": {"player_client": ["android", "web", "tv"]}
+        },
     }
+
+    # Si defines la variable de entorno YT_COOKIES_BROWSER (p.ej. "chrome",
+    # "firefox", "edge"), yt-dlp usará las cookies de ese navegador. Esto
+    # resuelve los 403 causados por anti-bot, edad restringida o sesión.
+    navegador_cookies = os.environ.get("YT_COOKIES_BROWSER")
+    if navegador_cookies:
+        opciones["cookiesfrombrowser"] = (navegador_cookies,)
 
     print(f"\n🔍 Obteniendo información del video...")
     with yt_dlp.YoutubeDL(opciones) as ydl:
